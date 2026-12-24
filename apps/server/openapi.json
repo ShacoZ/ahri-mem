@@ -1,0 +1,581 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "kb-server",
+    "description": "",
+    "license": {
+      "name": ""
+    },
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/openapi.json": {
+      "get": {
+        "tags": [
+          "routes"
+        ],
+        "summary": "OpenAPI 契约 JSON。",
+        "operationId": "openapi_json",
+        "responses": {
+          "200": {
+            "description": "OpenAPI 3.1 JSON",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "tags": [
+          "routes"
+        ],
+        "summary": "登录（TODO：接入真实鉴权；密钥只存后端）。",
+        "operationId": "login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "登录成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "未实现",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "tags": [
+          "routes"
+        ],
+        "summary": "当前会话信息。",
+        "operationId": "me",
+        "responses": {
+          "200": {
+            "description": "会话信息",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeResponse"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "未实现",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/discoveries/stream": {
+      "get": {
+        "tags": [
+          "routes"
+        ],
+        "summary": "SSE 事件流（禁区 3：推送文案出库前必须过脱敏管道）。",
+        "operationId": "discoveries_stream",
+        "responses": {
+          "200": {
+            "description": "SSE 事件流",
+            "content": {
+              "text/event-stream": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/discoveries/{discovery_id}/feedback": {
+      "post": {
+        "tags": [
+          "routes"
+        ],
+        "summary": "主动发现反馈（回流到评审信号）。",
+        "operationId": "discovery_feedback",
+        "parameters": [
+          {
+            "name": "discovery_id",
+            "in": "path",
+            "description": "发现 ID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "已记录"
+          },
+          "501": {
+            "description": "未实现",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ingest": {
+      "get": {
+        "tags": [
+          "routes"
+        ],
+        "summary": "入库任务列表。",
+        "operationId": "list_ingest",
+        "responses": {
+          "200": {
+            "description": "任务列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/IngestJob"
+                  }
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "未实现",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "routes"
+        ],
+        "summary": "创建入库任务。",
+        "operationId": "create_ingest",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateIngestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "已受理",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngestJob"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "未实现",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ingest/{ingest_id}": {
+      "get": {
+        "tags": [
+          "routes"
+        ],
+        "summary": "查询入库任务状态。",
+        "operationId": "get_ingest",
+        "parameters": [
+          {
+            "name": "ingest_id",
+            "in": "path",
+            "description": "入库任务 ID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "任务状态",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngestJob"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/query": {
+      "post": {
+        "tags": [
+          "routes"
+        ],
+        "summary": "检索问答（双轨：direct 直调 LLM；agentic 转 dsh 循环）。\n所有检索结果出库前必须过脱敏管道（禁区 3）。",
+        "operationId": "query",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QueryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "检索结果（已脱敏）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueryResponse"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "未实现",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/healthz": {
+      "get": {
+        "tags": [
+          "routes"
+        ],
+        "summary": "健康检查。",
+        "operationId": "healthz",
+        "responses": {
+          "200": {
+            "description": "存活",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CreateIngestRequest": {
+        "type": "object",
+        "required": [
+          "source"
+        ],
+        "properties": {
+          "metadata": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "source": {
+            "type": "string",
+            "description": "资料来源描述（真实实现走 COS 预签名上传）。"
+          }
+        }
+      },
+      "ErrorBody": {
+        "type": "object",
+        "description": "统一错误响应体（OpenAPI schema）。",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "FeedbackRequest": {
+        "type": "object",
+        "required": [
+          "useful"
+        ],
+        "properties": {
+          "useful": {
+            "type": "boolean"
+          }
+        }
+      },
+      "HealthResponse": {
+        "type": "object",
+        "required": [
+          "status",
+          "version"
+        ],
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
+      "IngestJob": {
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "progress",
+          "created_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "progress": {
+            "type": "number",
+            "format": "double"
+          },
+          "status": {
+            "$ref": "#/components/schemas/IngestStatus"
+          }
+        }
+      },
+      "IngestStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "parsing",
+          "chunking",
+          "sanitizing",
+          "indexing",
+          "done",
+          "failed"
+        ]
+      },
+      "LoginRequest": {
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          }
+        }
+      },
+      "MeResponse": {
+        "type": "object",
+        "required": [
+          "user_id"
+        ],
+        "properties": {
+          "user_id": {
+            "type": "string"
+          }
+        }
+      },
+      "QueryMode": {
+        "type": "string",
+        "enum": [
+          "direct",
+          "agentic"
+        ]
+      },
+      "QueryRequest": {
+        "type": "object",
+        "required": [
+          "question",
+          "top_k"
+        ],
+        "properties": {
+          "mode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "复杂问题传 \"agentic\"，走 dsh agentic 循环；否则后端直调 LLM。"
+          },
+          "question": {
+            "type": "string"
+          },
+          "top_k": {
+            "type": "integer",
+            "default": 5,
+            "minimum": 0
+          }
+        }
+      },
+      "QueryResponse": {
+        "type": "object",
+        "required": [
+          "question",
+          "answer",
+          "mode",
+          "sources",
+          "sanitized"
+        ],
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/QueryMode"
+          },
+          "question": {
+            "type": "string"
+          },
+          "sanitized": {
+            "type": "boolean",
+            "description": "恒为 true：所有出库内容均经过脱敏管道。"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SanitizedSource"
+            }
+          }
+        }
+      },
+      "SanitizedSource": {
+        "type": "object",
+        "required": [
+          "chunk_id",
+          "score",
+          "text"
+        ],
+        "properties": {
+          "chunk_id": {
+            "type": "string"
+          },
+          "score": {
+            "type": "number",
+            "format": "float"
+          },
+          "text": {
+            "type": "string",
+            "description": "已过脱敏管道的文本（禁区 3）。"
+          }
+        }
+      },
+      "TokenResponse": {
+        "type": "object",
+        "required": [
+          "access_token",
+          "token_type",
+          "expires_in"
+        ],
+        "properties": {
+          "access_token": {
+            "type": "string"
+          },
+          "expires_in": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "token_type": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
