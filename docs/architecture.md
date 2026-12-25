@@ -61,6 +61,7 @@ sequenceDiagram
 ```
 
 要点：
+
 - 建图是逐 chunk 的 LLM 调用，成本高：只做增量插入，禁止重建（禁区 6），
   确需重建先提 ADR。
 - 每个 chunk 进入索引前必须过 `crates/sanitizer` 脱敏管道（禁区 3）。
@@ -104,33 +105,33 @@ flowchart LR
 
 ## 5. 组件职责与约束
 
-| 目录 | 职责 | 关键约束 |
-| --- | --- | --- |
-| `apps/web` | 用户前端：对话、生成式 UI、主动发现推送 | 只渲染“组件注册表 + JSON props”（禁区 7）；`NEXT_PUBLIC_*` 只放非敏感配置（禁区 1） |
-| `apps/admin` | 管理端：用户管理、入库状态、配额 | 同上 |
-| `apps/server` | 认证、入库流水线、检索服务、MCP server、发现流水线 | 唯一公网入口；`unsafe` 禁用（workspace forbid）；错误 typed（禁区 8） |
-| `crates/retrieval` | LightRAG 封装（`Retriever` trait） | 只增量插入（禁区 6）；命中文本使用方须过脱敏 |
-| `crates/graph-analysis` | 图结构计算 | 纯计算，不接触密钥 |
-| `crates/sanitizer` | 脱敏管道 | 所有数据出口必须接入（禁区 3） |
-| `crates/mcp-server` | MCP 工具注册与 JSON-RPC 分派 | schema 出现 `user_id` 直接注册失败（禁区 4） |
-| `packages/api-client` | 契约生成的 TS 客户端 | 禁止手改（禁区 2） |
-| `packages/ui` | 共享 UI 组件 + 生成式 UI 注册表 | 白名单渲染；`dangerouslySetInnerHTML` 被 lint 与测试双重禁止（禁区 7） |
-| `infra` | docker compose：dsh、redis、postgres | 端口全部只绑 127.0.0.1（禁区 5） |
+| 目录                      | 职责                                | 关键约束                                                        |
+| ----------------------- | --------------------------------- | ----------------------------------------------------------- |
+| `apps/web`              | 用户前端：对话、生成式 UI、主动发现推送             | 只渲染“组件注册表 + JSON props”（禁区 7）；`NEXT_PUBLIC_*` 只放非敏感配置（禁区 1） |
+| `apps/admin`            | 管理端：用户管理、入库状态、配额                  | 同上                                                          |
+| `apps/server`           | 认证、入库流水线、检索服务、MCP server、发现流水线    | 唯一公网入口；`unsafe` 禁用（workspace forbid）；错误 typed（禁区 8）         |
+| `crates/retrieval`      | LightRAG 封装（`Retriever` trait）    | 只增量插入（禁区 6）；命中文本使用方须过脱敏                                     |
+| `crates/graph-analysis` | 图结构计算                             | 纯计算，不接触密钥                                                   |
+| `crates/sanitizer`      | 脱敏管道                              | 所有数据出口必须接入（禁区 3）                                            |
+| `crates/mcp-server`     | MCP 工具注册与 JSON-RPC 分派             | schema 出现 `user_id` 直接注册失败（禁区 4）                            |
+| `packages/api-client`   | 契约生成的 TS 客户端                      | 禁止手改（禁区 2）                                                  |
+| `packages/ui`           | 共享 UI 组件 + 生成式 UI 注册表             | 白名单渲染；`dangerouslySetInnerHTML` 被 lint 与测试双重禁止（禁区 7）        |
+| `infra`                 | docker compose：dsh、redis、postgres | 端口全部只绑 127.0.0.1（禁区 5）                                      |
 
 ## 6. 禁区 → 代码落点
 
-| 禁区 | 落点 |
-| --- | --- |
-| 1 密钥不进前端 | `apps/web|admin/.env.example` 注释约定；密钥仅后端 env 与 dsh `DSH_HOME`（`infra/docker-compose.yml`） |
-| 2 禁止手改 api-client | `packages/api-client/README.md` + 生成器 `scripts/gen-api-client.mjs` |
-| 3 出口必过脱敏 | `crates/sanitizer` + `apps/server/src/api/routes.rs::query` 与 `src/mcp.rs` 演示接法 |
-| 4 MCP 禁止 user_id | `crates/mcp-server/src/tool.rs::ToolSpec::new` 构造时强制校验 |
-| 5 dsh 只绑回环 | `apps/server/src/config.rs::validate` 启动时拒绝非回环地址；compose 端口绑定 127.0.0.1 |
-| 6 禁止重建索引 | `crates/retrieval` trait 注释 + 入库流水线只增量 |
-| 7 禁止原始 HTML | `packages/ui` 注册表白名单 + `react/no-danger` lint + guards.test 全库扫描 |
-| 8 Rust 无 unsafe/裸 unwrap | workspace 级 `unsafe_code = "forbid"` + `clippy all = "deny"` |
-| 9 测试禁打真实 LLM | `pnpm mock:llm`（`scripts/mock-llm.mjs`）；`LLM_BASE_URL` 默认指向 mock |
-| 10 dsh 插件受信来源 | 运维约定，接入 dsh 插件前人工确认来源 |
+| 禁区                       | 落点                                                                              |                                                                                 |
+| ------------------------ | ------------------------------------------------------------------------------- | :------------------------------------------------------------------------------ |
+| 1 密钥不进前端                 | \`apps/web                                                                      | admin/.env.example`注释约定；密钥仅后端 env 与 dsh`DSH\_HOME`（`infra/docker-compose.yml\`） |
+| 2 禁止手改 api-client        | `packages/api-client/README.md` + 生成器 `scripts/gen-api-client.mjs`              |                                                                                 |
+| 3 出口必过脱敏                 | `crates/sanitizer` + `apps/server/src/api/routes.rs::query` 与 `src/mcp.rs` 演示接法 |                                                                                 |
+| 4 MCP 禁止 user\_id        | `crates/mcp-server/src/tool.rs::ToolSpec::new` 构造时强制校验                          |                                                                                 |
+| 5 dsh 只绑回环               | `apps/server/src/config.rs::validate` 启动时拒绝非回环地址；compose 端口绑定 127.0.0.1         |                                                                                 |
+| 6 禁止重建索引                 | `crates/retrieval` trait 注释 + 入库流水线只增量                                          |                                                                                 |
+| 7 禁止原始 HTML              | `packages/ui` 注册表白名单 + `react/no-danger` lint + guards.test 全库扫描                |                                                                                 |
+| 8 Rust 无 unsafe/裸 unwrap | workspace 级 `unsafe_code = "forbid"` + `clippy all = "deny"`                    |                                                                                 |
+| 9 测试禁打真实 LLM             | `pnpm mock:llm`（`scripts/mock-llm.mjs`）；`LLM_BASE_URL` 默认指向 mock                |                                                                                 |
+| 10 dsh 插件受信来源            | 运维约定，接入 dsh 插件前人工确认来源                                                           |                                                                                 |
 
 ## 7. 脚手架实现状态与 TODO
 
@@ -138,6 +139,7 @@ flowchart LR
 图结构算法、MCP 工具注册/分派、健康检查与 OpenAPI 端点、mock 检索问答演示。
 
 待实现（按依赖顺序）：
+
 1. 认证（JWT/会话）与行级过滤的数据层落地。
 2. 入库流水线 worker（MQ 消费、COS、OCR、切块）。
 3. LightRAG HTTP 客户端接入（`crates/retrieval` 的 `LightragClient`）。

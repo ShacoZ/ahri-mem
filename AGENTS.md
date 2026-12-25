@@ -10,7 +10,8 @@ Monorepo：Turborepo 统一管理 pnpm workspace（JS/TS）+ Cargo workspace（R
 
 **脚手架已创建**（2026-12）：`package.json`、`pnpm-workspace.yaml`、`Cargo.toml`、
 `infra/`、`docs/` 均已落地，快速命令可直接执行。已知例外：
-`infra/docker-compose.yml` 中 dsh 为占位镜像（待替换为可用镜像）；
+`infra/dsh.Dockerfile` 已创建（从 deepseek-ai/deepseek-harness 源码构建 dsh 镜像，Web UI 端口 3080），
+但 `infra/docker-compose.yml` 的 dsh 仍为占位 `image`、端口 3100 未对齐实际 3080，待接入；
 后端业务逻辑多为 stub（返回 501），按 `docs/architecture.md` 第 7 节逐步实现。
 
 ## 快速命令
@@ -33,8 +34,13 @@ Monorepo：Turborepo 统一管理 pnpm workspace（JS/TS）+ Cargo workspace（R
 - `pnpm lint` / `pnpm typecheck`
 
 ### API 契约（前后端边界）
-- Rust 端改了 API 后：`pnpm gen:api-client`  # 重新生成 packages/api-client（OpenAPI → TS）
+- OpenAPI 契约唯一事实来源 = Rust 注解（`mod.rs` 的 `#[openapi]` + `routes.rs` 的 `#[utoipa::path]`），
+  **禁止手改 `apps/server/openapi.json`**；改 API 后先重新生成：
+  `cargo run -p kb-server --example gen-openapi > apps/server/openapi.json`
+- 改了 API 结构（路径/参数/schema）：再跑 `pnpm gen:api-client` 重新生成 packages/api-client
 - 生成目录：`packages/api-client/`，**禁止手改**（见禁区）
+- 文档注释 `///` 会被 utoipa 提取为 summary；多行 `///` 会全并进 summary（`\n` 连接），
+  要分开标题/描述须用 `#[utoipa::path(..., description = "...")]`；tag 分组与 info 标题在 `mod.rs` 的 `#[openapi]` 里设置。
 
 ## 仓库结构
 

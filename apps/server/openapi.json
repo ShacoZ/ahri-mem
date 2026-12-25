@@ -1,8 +1,8 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "kb-server",
-    "description": "",
+    "title": "个人知识库 Agent API",
+    "description": "资料入库、检索问答、主动发现等能力",
     "license": {
       "name": ""
     },
@@ -12,9 +12,9 @@
     "/api/openapi.json": {
       "get": {
         "tags": [
-          "routes"
+          "系统"
         ],
-        "summary": "OpenAPI 契约 JSON。",
+        "summary": "获取 OpenAPI 契约 JSON。",
         "operationId": "openapi_json",
         "responses": {
           "200": {
@@ -33,9 +33,10 @@
     "/api/v1/auth/login": {
       "post": {
         "tags": [
-          "routes"
+          "认证"
         ],
-        "summary": "登录（TODO：接入真实鉴权；密钥只存后端）。",
+        "summary": "用户登录。",
+        "description": "校验邮箱与密码，成功返回访问令牌。",
         "operationId": "login",
         "requestBody": {
           "content": {
@@ -74,9 +75,9 @@
     "/api/v1/auth/me": {
       "get": {
         "tags": [
-          "routes"
+          "认证"
         ],
-        "summary": "当前会话信息。",
+        "summary": "获取当前登录用户信息。",
         "operationId": "me",
         "responses": {
           "200": {
@@ -105,9 +106,10 @@
     "/api/v1/discoveries/stream": {
       "get": {
         "tags": [
-          "routes"
+          "主动发现"
         ],
-        "summary": "SSE 事件流（禁区 3：推送文案出库前必须过脱敏管道）。",
+        "summary": "主动发现推送。",
+        "description": "以 SSE 事件流推送主动发现结果，推送文案均已脱敏。",
         "operationId": "discoveries_stream",
         "responses": {
           "200": {
@@ -122,9 +124,10 @@
     "/api/v1/discoveries/{discovery_id}/feedback": {
       "post": {
         "tags": [
-          "routes"
+          "主动发现"
         ],
-        "summary": "主动发现反馈（回流到评审信号）。",
+        "summary": "提交主动发现反馈。",
+        "description": "反馈回流到评审信号，用于优化后续发现。",
         "operationId": "discovery_feedback",
         "parameters": [
           {
@@ -167,9 +170,9 @@
     "/api/v1/ingest": {
       "get": {
         "tags": [
-          "routes"
+          "入库"
         ],
-        "summary": "入库任务列表。",
+        "summary": "查询入库任务列表。",
         "operationId": "list_ingest",
         "responses": {
           "200": {
@@ -199,7 +202,7 @@
       },
       "post": {
         "tags": [
-          "routes"
+          "入库"
         ],
         "summary": "创建入库任务。",
         "operationId": "create_ingest",
@@ -240,7 +243,7 @@
     "/api/v1/ingest/{ingest_id}": {
       "get": {
         "tags": [
-          "routes"
+          "入库"
         ],
         "summary": "查询入库任务状态。",
         "operationId": "get_ingest",
@@ -282,9 +285,10 @@
     "/api/v1/query": {
       "post": {
         "tags": [
-          "routes"
+          "检索"
         ],
-        "summary": "检索问答（双轨：direct 直调 LLM；agentic 转 dsh 循环）。\n所有检索结果出库前必须过脱敏管道（禁区 3）。",
+        "summary": "检索问答。",
+        "description": "简单问题直调 LLM（direct），复杂问题转 dsh agentic 循环（agentic）；所有返回内容均经过脱敏处理。",
         "operationId": "query",
         "requestBody": {
           "content": {
@@ -323,7 +327,7 @@
     "/healthz": {
       "get": {
         "tags": [
-          "routes"
+          "系统"
         ],
         "summary": "健康检查。",
         "operationId": "healthz",
@@ -577,5 +581,27 @@
         }
       }
     }
-  }
+  },
+  "tags": [
+    {
+      "name": "系统",
+      "description": "健康检查与契约"
+    },
+    {
+      "name": "认证",
+      "description": "登录与会话"
+    },
+    {
+      "name": "入库",
+      "description": "资料入库流水线"
+    },
+    {
+      "name": "检索",
+      "description": "检索问答"
+    },
+    {
+      "name": "主动发现",
+      "description": "发现推送与反馈"
+    }
+  ]
 }
