@@ -1,0 +1,25 @@
+# Ahri-Mem 可选后端：PostgreSQL 16 + pgvector（DATABASE_URL 设为 postgresql:// 时使用）。
+# 用法：docker compose up -d
+# 首次启动会执行 ./init_pg.sql 自动建表（挂载到镜像的初始化目录）。
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: ahrimem-db
+    environment:
+      POSTGRES_DB: ahrimem
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./init_pg.sql:/docker-entrypoint-initdb.d/init_pg.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ahrimem"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  pgdata:
