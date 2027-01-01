@@ -3,9 +3,6 @@ node_modules/
 
 # 构建产物
 dist/
-.next/
-out/
-target/
 
 # turbo
 .turbo/
@@ -16,12 +13,30 @@ target/
 .env.*.local
 !**/.env.example
 
-# 测试与日志
+# 测试
 coverage/
+.pytest_cache/
+
+# 日志
+logs/
 *.log
+*.log.*
+
+# Python 运行时
+__pycache__/
+*.py[cod]
+.venv/
+
+# 本地 SQLite 数据
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# fastembed 模型权重缓存（apps/api/.fastembed，含权重与锁文件）
+.fastembed/
 
 # 系统文件
 .DS_Store
-
-# infra 本地数据（dsh home 含密钥，禁区 1）
-infra/dsh-home/

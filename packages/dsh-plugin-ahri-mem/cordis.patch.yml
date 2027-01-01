@@ -1,0 +1,6 @@
+# 把本插件挂进 dsh 插件树（可安装形态）。
+# - name 必须与 package.json 的 name 字段一致，dsh 通过它解析插件包。
+# - id 是后续 layer 覆盖时的目标，保持稳定、不与其它插件重复。
+- insert:
+  - id: dsh-plugin-ahri-mem
+    name: '@kb/dsh-plugin-ahri-mem'
