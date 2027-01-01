@@ -1,0 +1,35 @@
+{
+  "name": "@kb/dsh-plugin-ahri-mem",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Ahri-Mem 记忆插件：每轮开始召回记忆注入上下文，每轮结束把真人提问与最终回答写入 ahri-mem。",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "dsh": "^0.3.0-rc.5"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "*",
+    "@deepseek-ai/schemastery": "*"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "files": [
+    "src",
+    "cordis.patch.yml"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}
