@@ -15,7 +15,6 @@ Python MCP server 暴露记忆工具；dsh 插件接入 agent loop 自动读写�
 - `pnpm install`                             # 安装 JS 依赖
 - `cd apps/api && uv run --env-file .env python -m ahrimem.server`  # 起 MCP server（stdio，首次自动创建 ahrimem.db）
 - `cd apps/api && uv run --env-file .env pytest tests/`            # 冒烟测试
-- `pnpm mock:llm`                            # 本地 mock LLM server，测试用这个，别打真实 API
 - `pnpm typecheck`                           # TS 类型检查
 
 ## 仓库结构
@@ -25,12 +24,11 @@ apps/
   api/          # Python MCP server（双路召回记忆系统）
 packages/
   dsh-plugin-ahri-mem/  # dsh 插件：在 agent loop 中读写记忆
-scripts/        # mock-llm 脚本
 ```
 
 ## 架构要点
 
-- 记忆系统经 MCP 工具暴露：`ahri_add_message`、`ahri_remember`、`ahri_recall`、`ahri_forget`、`ahri_list_scenarios`，均带 `session_id`。
+- 记忆系统经 MCP 工具暴露：`ahri_add_message`、`ahri_remember`、`ahri_ingest`、`ahri_recall`、`ahri_forget`、`ahri_list_scenarios`，均带 `session_id`。
 - 双路召回：路径 A 实时索引（query embedding 检索记忆）；路径 B 情景扩展（情景标签圈定候选记忆）。
 - 数据模型：双后端由 `DATABASE_URL` 协议自动区分（默认 `sqlite:///ahrimem.db`，运行目录建库；`postgresql://...` 走 pgvector），`init.sql` / `init_pg.sql` 建表，详见 `apps/api/DESIGN.md`。
 - dsh 插件在每轮对话开始召回记忆注入上下文，每轮结束把字面原文落库，并用用户当前模型抽取事实/情景后调 `ahri_ingest` 入库（服务端不做 LLM 抽取）。
@@ -40,8 +38,7 @@ scripts/        # mock-llm 脚本
 1. **密钥不进仓库**：任何 token/密钥只存在于环境变量和 dsh 的 DSH_HOME。
 2. **MCP 工具签名禁止 user_id 参数**：身份只能从会话上下文解析。
 3. **禁止把 dsh 暴露公网**：dsh 只绑 127.0.0.1。
-4. **测试 LLM 调用用 `pnpm mock:llm`**，禁止测试用例打真实模型 API。
-5. **dsh 插件只装受信任来源**：插件与 dsh 同进程、同权限，来源不明一律拒。
+4. **dsh 插件只装受信任来源**：插件与 dsh 同进程、同权限，来源不明一律拒。
 
 ## 约定
 

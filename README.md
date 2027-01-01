@@ -12,7 +12,6 @@ apps/
   api/          # Python MCP server（双路召回记忆系统，见 apps/api/README.md）
 packages/
   dsh-plugin-ahri-mem/  # dsh 插件：在 agent loop 中读写记忆
-scripts/        # mock-llm 等本地工具脚本
 ```
 
 ## 快速开始
@@ -30,7 +29,6 @@ uv run --env-file .env python -m ahrimem.server   # 启动 MCP server（stdio）
 ```bash
 cd apps/api && uv run --env-file .env pytest tests/   # 冒烟测试
 pnpm test / pnpm lint / pnpm typecheck               # JS/TS 侧（turbo）
-pnpm mock:llm                                        # 本地 mock LLM（127.0.0.1:8777）
 ```
 
 ## 数据模型
@@ -46,7 +44,6 @@ pnpm mock:llm                                        # 本地 mock LLM（127.0.0
 1. 密钥不进仓库（只存在于环境变量与 dsh 的 DSH_HOME）。
 2. MCP 工具签名禁止 `user_id` 参数（身份只能从会话上下文解析）。
 3. 禁止把 dsh 暴露公网（只绑 127.0.0.1）。
-4. 测试 LLM 调用用 `pnpm mock:llm`，禁止打真实模型 API。
-5. dsh 插件只装受信任来源。
+4. dsh 插件只装受信任来源。
 
 完整规则与约定见 [AGENTS.md](AGENTS.md)。
