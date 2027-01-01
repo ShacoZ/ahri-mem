@@ -1,9 +1,10 @@
 """冒烟测试：add_message → remember / ingest → recall → forget 全链路。
 
-依赖：fastembed 本地模型（首次运行需下载权重）；数据库为临时 SQLite 文件（DATABASE_URL 为 postgres 时直连该库）。
+依赖：fastembed 本地模型（首次运行需下载权重）；数据库使用临时 SQLite 文件或临时 PostgreSQL 库。
 服务端不做 LLM 抽取，事实与情景由调用方直接传入。
 """
 
+import urllib.parse
 import uuid
 
 import pytest
@@ -12,10 +13,37 @@ from ahrimem import config, db, server
 
 
 @pytest.fixture(autouse=True)
-def _isolate_db(monkeypatch, tmp_path):
-    """SQLite 后端使用临时库文件，让测试可复现。"""
+async def _isolate_db(monkeypatch, tmp_path):
+    """SQLite 用临时库文件，PostgreSQL 用临时库，测试结束后清理。"""
     if not db.is_postgres():
         monkeypatch.setattr(config, "DATABASE_URL", f"sqlite:///{tmp_path}/test.db")
+        yield
+        await db.close()
+        return
+
+    import psycopg
+
+    parts = urllib.parse.urlsplit(db._pg_dsn())
+    admin_dsn = urllib.parse.urlunsplit(
+        (parts.scheme, parts.netloc, "/postgres", "", "")
+    )
+    test_db = f"ahrimem_test_{uuid.uuid4().hex[:8]}"
+    async with await psycopg.AsyncConnection.connect(
+        admin_dsn, autocommit=True
+    ) as admin:
+        await admin.execute(f'CREATE DATABASE "{test_db}"')
+    test_dsn = urllib.parse.urlunsplit(
+        (parts.scheme, parts.netloc, f"/{test_db}", parts.query, "")
+    )
+    monkeypatch.setattr(config, "DATABASE_URL", test_dsn)
+    try:
+        yield
+    finally:
+        await db.close()
+        async with await psycopg.AsyncConnection.connect(
+            admin_dsn, autocommit=True
+        ) as admin:
+            await admin.execute(f'DROP DATABASE IF EXISTS "{test_db}"')
 
 
 @pytest.mark.asyncio

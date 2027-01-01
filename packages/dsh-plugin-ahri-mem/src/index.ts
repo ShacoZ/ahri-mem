@@ -9,7 +9,7 @@
  *   - ctx.on('session/event', (session, event) => ...) 监听 turn/end 等会话事件
  *   - ctx.on('agent/pre-step', (payload, next) => ...) 在提交模型请求前注入上下文
  *   - ctx.llm.stream(GenerateOptions) 复用用户当前 provider/model 做单次抽取调用
- *   - ctx.tools.call('mcp__ahrimem__*') 调用已挂载的 ahri-mem MCP 工具
+ *   - ctx.tools.execute(...) 调用已挂载的 ahri-mem MCP 工具
  */
 
 import type { Context } from '@deepseek-ai/cordis';
@@ -37,7 +37,7 @@ export function apply(ctx: Context) {
       if (!question) return decision;
 
       const sessionId: string = payload.agent.session.id;
-      const hits: any = await callMem('ahri_recall', {
+      const hits: any = await callMem(ctx, 'ahri_recall', {
         session_id: sessionId,
         query: question,
         top_k: 5,
@@ -70,10 +70,6 @@ export function apply(ctx: Context) {
       console.error('[ahri-mem] turn/end 处理失败', err);
     });
   });
-
-  async function callMem(tool: string, params: Record<string, unknown>): Promise<unknown> {
-    return ctx.tools.call(`mcp__ahrimem__${tool}`, params);
-  }
 }
 
 async function handleTurnEnd(ctx: Context, session: any, turn: number): Promise<void> {
@@ -149,7 +145,47 @@ async function callMem(
   tool: string,
   params: Record<string, unknown>,
 ): Promise<unknown> {
-  return ctx.tools.call(`mcp__ahrimem__${tool}`, params);
+  const callId = (globalThis as any).crypto.randomUUID();
+  const batch: any = await ctx.tools.execute({
+    calls: [
+      {
+        type: 'tool-call',
+        id: callId,
+        name: `mcp__ahrimem__${tool}`,
+        arguments: JSON.stringify(params),
+      },
+    ],
+    signal: AbortSignal.timeout(30_000),
+  });
+  const settled =
+    batch?.results?.find((r: any) => r.callId === callId) ?? batch?.results?.[0];
+  const result = settled?.result;
+  if (!result) throw new Error(`工具 ${tool} 没有返回结果`);
+  if (result.isError) {
+    const detail = textOf(result.content) || JSON.stringify(result.error ?? '');
+    throw new Error(`工具 ${tool} 调用失败：${detail}`);
+  }
+  return parseToolResult(result.value, result.content);
+}
+
+function parseToolResult(value: unknown, content: unknown): unknown {
+  if (typeof value === 'string') {
+    try {
+      return JSON.parse(value);
+    } catch {
+      return value;
+    }
+  }
+  if (value && typeof value === 'object') return value;
+  const text = textOf(content as any);
+  if (text) {
+    try {
+      return JSON.parse(text);
+    } catch {
+      return text;
+    }
+  }
+  return value ?? null;
 }
 
 /** 取本轮（turn/start 之后）的用户问题与最后一个助手回答文本。 */
