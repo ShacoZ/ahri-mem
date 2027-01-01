@@ -1,12 +1,6 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "ui": "tui",
-  "//": "Rust 构建缓存说明见 docs/adr/0001-initial-scaffold.md：target 目录走 turbo 本地缓存，crates 源码与 Cargo.toml/Cargo.lock 纳入 globalDependencies。",
-  "globalDependencies": [
-    "Cargo.toml",
-    "Cargo.lock",
-    "crates/**"
-  ],
   "tasks": {
     "dev": {
       "cache": false,
@@ -20,10 +14,7 @@
         "^build"
       ],
       "outputs": [
-        "dist/**",
-        ".next/**",
-        "!.next/cache/**",
-        "target/**"
+        "dist/**"
       ]
     },
     "test": {
